@@ -26,3 +26,21 @@ WHITEの詩は、PC組では25行、スマホ組では44行になり、どちら
 
 - bonsai/genkou — 原稿用紙の最小実装（表示の土台）
 - bonsai/make-poem — 詩を「作る側」の研究PoC（意味×音の詩語選択）
+
+## Cloudflare Workers deployment
+
+This repository is a static site; no build step or npm dependencies are required.
+
+- Static asset directory: `public/`
+- Entry point: `public/index.html`
+- Configuration: `wrangler.jsonc`
+
+Deploy from the repository root after authenticating Wrangler:
+
+```sh
+npx wrangler deploy
+```
+
+This repository uses `wrangler.jsonc`. To use the newer `cf` project commands instead, first migrate the Wrangler project with `cf migrate`, review and commit the generated `cloudflare.config.ts`, then use `cf deploy`.
+
+The deployment serves the site at the Worker root. The original `index.html` and `poems/` remain the editable source files; `public/` contains the deployable copy.
