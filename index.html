@@ -311,7 +311,7 @@ play();
  const bar=document.querySelector("#mobileCommandBar"),menu=document.querySelector("#mobileCommandMenu");
  if(!bar||!menu)return;
  const groups={
-  playback:["play","restart","all","speed"],
+  playback:["play","restart","all"],
   page:["prevS","nextS","layoutInfo"],
   display:["viewMode","readingSizeControl"],
   more:["note"]
@@ -319,6 +319,7 @@ play();
  for(const [name,ids] of Object.entries(groups)){
   const target=menu.querySelector('[data-group="'+name+'"]');
   ids.forEach(id=>{const el=document.getElementById(id);if(el)target.appendChild(el);});
+  if(name==="playback"){const speedLabel=document.querySelector("header label");if(speedLabel)target.appendChild(speedLabel);}
  }
  bar.querySelectorAll("button[data-command]").forEach(btn=>btn.addEventListener("click",()=>{
   const name=btn.dataset.command,was=btn.getAttribute("aria-expanded")==="true";
