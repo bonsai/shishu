@@ -35,16 +35,12 @@ This repository is a static site; no build step or npm dependencies are required
 - Entry point: `public/index.html`
 - Configuration: `wrangler.jsonc`
 
-Deploy from the repository root after authenticating the Cloudflare CLI:
-
-```sh
-cf deploy
-```
-
-If using Wrangler directly:
+Deploy from the repository root after authenticating Wrangler:
 
 ```sh
 npx wrangler deploy
 ```
+
+This repository uses `wrangler.jsonc`. To use the newer `cf` project commands instead, first migrate the Wrangler project with `cf migrate`, review and commit the generated `cloudflare.config.ts`, then use `cf deploy`.
 
 The deployment serves the site at the Worker root. The original `index.html` and `poems/` remain the editable source files; `public/` contains the deployable copy.
