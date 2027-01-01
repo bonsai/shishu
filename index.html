@@ -309,7 +309,7 @@ play();
 <script>
 (()=>{
  const bar=document.querySelector("#mobileCommandBar"),menu=document.querySelector("#mobileCommandMenu");
- if(!bar||!menu)return;
+ if(!bar||!menu||!matchMedia("(max-width:640px)").matches)return;
  const groups={
   playback:["play","restart","all"],
   page:["prevS","nextS","layoutInfo"],
