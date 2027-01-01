@@ -2,7 +2,9 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#eeeae2">
+<link rel="manifest" href="/manifest.webmanifest">
 <title>genkou anim — WHITEの詩（自動ルート）</title>
 <style>
 *{box-sizing:border-box}
@@ -14,7 +16,12 @@ h1{font-size:15px;margin:0 6px 0 0;font-weight:600}
 button{background:#2b2b2b;color:#eee;border:1px solid #555;border-radius:999px;padding:6px 13px;font-size:13px;cursor:pointer}
 button.ghost{background:#fff;color:#222;border-color:#bbb}
 label{font-size:12px;color:#555;display:flex;gap:6px;align-items:center}
-@media(min-width:641px){#viewMode{display:none}}
+@media(min-width:641px){#viewMode,#readingSizeControl{display:none}}
+#readingSizeControl{position:relative}
+#sizeMenu{position:absolute;z-index:20;top:calc(100% + 8px);right:0;padding:8px;background:#fff;border:1px solid #bbb;border-radius:12px;box-shadow:0 4px 16px #0002;display:flex;gap:6px}
+#sizeMenu[hidden]{display:none}
+#sizeMenu button[aria-pressed="true"]{background:#fff;color:#222;border:2px solid #222;font-weight:700}
+#sizeMenu button{min-width:42px;padding:8px 10px}
 .grid.vertical{grid-auto-flow:column;direction:rtl}
 .grid.vertical .cell{writing-mode:vertical-rl;direction:ltr;text-orientation:mixed}
 #layoutInfo{font-size:12px;color:#555}
@@ -39,6 +46,7 @@ label{font-size:12px;color:#555;display:flex;gap:6px;align-items:center}
   <button id="prevS" class="ghost">← 前の枚</button>
   <button id="nextS" class="ghost">次の枚 →</button>
   <button id="viewMode" class="ghost" aria-pressed="false">縦書きビュー</button>
+<div id="readingSizeControl"><button id="readingSizeButton" class="ghost" aria-expanded="false" aria-controls="sizeMenu" aria-label="文字サイズ">👓 8mm</button><div id="sizeMenu" hidden role="group" aria-label="文字サイズ"><button type="button" data-size="4">4mm</button><button type="button" data-size="6">6mm</button><button type="button" data-size="8" aria-pressed="true">8mm</button><button type="button" data-size="10">10mm</button></div></div>
   <label>速さ <input id="speed" type="range" min="30" max="700" step="10" value="260"> <span id="speedVal">260ms/字</span></label>
   <span id="layoutInfo"></span>
 </header>
@@ -122,6 +130,10 @@ function currentLayout() {
 
 // lines → セルの流れ（改行は次の行頭へ送る）。組版の正本はここ
 let verticalMode = false;
+const readingSizes = [4,6,8,10];
+let readingSizeMm = 8;
+try { const saved = Number(localStorage.getItem("shishu-reading-size-mm")); if (readingSizes.includes(saved)) readingSizeMm = saved; } catch (_) {}
+function updateReadingSizeControl(){document.querySelector("#readingSizeButton").textContent="👓 "+readingSizeMm+"mm";document.querySelectorAll("#sizeMenu [data-size]").forEach(b=>b.setAttribute("aria-pressed",String(Number(b.dataset.size)===readingSizeMm)));}
 function toStream(lines, cols) {
   const cells = [];
   for (const line of lines) {
@@ -175,12 +187,12 @@ function build() {
   grid.classList.toggle("vertical", verticalMode && mq.matches);
   // 紙とマスの寸法: PCは10mmマス固定、スマホは画面幅いっぱいに10列
   if (mq.matches) {
-    const w = Math.min(innerWidth - 20, 640);
-    paper.style.width = w + "px";
-    grid.style.gridTemplateColumns = "repeat(" + cols + ", " + (w / cols) + "px)";
-    grid.style.gridTemplateRows = "repeat(" + rowsPerSheet + ", " + (w / cols) + "px)";
+    const cell = readingSizeMm;
+    paper.style.width = (cols * cell) + "mm";
+    grid.style.gridTemplateColumns = "repeat(" + cols + ", " + cell + "mm)";
+    grid.style.gridTemplateRows = "repeat(" + rowsPerSheet + ", " + cell + "mm)";
     grid.style.gridAutoFlow = verticalMode ? "column" : "row";
-    grid.style.fontSize = (w / cols * 0.62) + "px";
+    grid.style.fontSize = (cell * 0.76) + "mm";
   } else {
     paper.style.width = "200mm";
     grid.style.gridTemplateColumns = "repeat(" + cols + ", 10mm)";
@@ -236,6 +248,9 @@ document.querySelector("#restart").onclick = () => { sheetIdx = 0; build(); play
 document.querySelector("#all").onclick = () => { stop(); for (const c of grid.children) c.classList.add("on"); shown = sheets[sheetIdx].length; };
 document.querySelector("#prevS").onclick = () => { if (sheetIdx > 0) { sheetIdx--; build(); } };
 document.querySelector("#nextS").onclick = () => { if (sheetIdx < sheets.length - 1) { sheetIdx++; build(); play(); } };
+document.querySelector("#readingSizeButton").onclick=()=>{const m=document.querySelector("#sizeMenu");m.hidden=!m.hidden;document.querySelector("#readingSizeButton").setAttribute("aria-expanded",String(!m.hidden));};
+document.querySelectorAll("#sizeMenu [data-size]").forEach(b=>b.onclick=()=>{readingSizeMm=Number(b.dataset.size);try{localStorage.setItem("shishu-reading-size-mm",String(readingSizeMm));}catch(_){}updateReadingSizeControl();document.querySelector("#sizeMenu").hidden=true;document.querySelector("#readingSizeButton").setAttribute("aria-expanded","false");route();build();});
+document.addEventListener("click",e=>{if(!document.querySelector("#readingSizeControl").contains(e.target)){document.querySelector("#sizeMenu").hidden=true;document.querySelector("#readingSizeButton").setAttribute("aria-expanded","false");}});
 document.querySelector("#viewMode").onclick = () => {
   if (!mq.matches) return;
   verticalMode = !verticalMode;
@@ -255,9 +270,11 @@ addEventListener("resize", () => {
 
 document.querySelector("#note").textContent =
   "中身はJSON（poems/white-001.json と同内容を埋め込み）。lines を正本にして、表示幅ごとに自動で組み直します：PC等は20文字×20行＝400字詰め、スマホは横10文字×40行。第3ビューは右端の列から上→下、次の列へ左に進む縦書き（10列×40字）です。";
+updateReadingSizeControl();
 route();
 build();
 play();
 </script>
+<script>if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {})); }</script>
 </body>
 </html>
