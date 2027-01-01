@@ -15,8 +15,8 @@ button{background:#2b2b2b;color:#eee;border:1px solid #555;border-radius:999px;p
 button.ghost{background:#fff;color:#222;border-color:#bbb}
 label{font-size:12px;color:#555;display:flex;gap:6px;align-items:center}
 @media(min-width:641px){#viewMode{display:none}}
-.grid.vertical{writing-mode:vertical-rl;grid-auto-flow:column}
-.grid.vertical .cell,.grid.vertical .cell span{writing-mode:vertical-rl;text-orientation:mixed}
+.grid.vertical{grid-auto-flow:column;direction:rtl}
+.grid.vertical .cell{writing-mode:vertical-rl;direction:ltr;text-orientation:mixed}
 #layoutInfo{font-size:12px;color:#555}
 .paper-wrap{padding:6px 10px 30px;overflow:auto}
 .paper{margin:0 auto;background:var(--paper);box-shadow:0 3px 18px #0002}
