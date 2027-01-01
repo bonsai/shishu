@@ -14,7 +14,8 @@ h1{font-size:15px;margin:0 6px 0 0;font-weight:600}
 button{background:#2b2b2b;color:#eee;border:1px solid #555;border-radius:999px;padding:6px 13px;font-size:13px;cursor:pointer}
 button.ghost{background:#fff;color:#222;border-color:#bbb}
 label{font-size:12px;color:#555;display:flex;gap:6px;align-items:center}
-.grid.vertical{writing-mode:vertical-rl;grid-auto-flow:column;direction:rtl}
+@media(min-width:641px){#viewMode{display:none}}
+.grid.vertical{writing-mode:vertical-rl;grid-auto-flow:column}
 .grid.vertical .cell,.grid.vertical .cell span{writing-mode:vertical-rl;text-orientation:mixed}
 #layoutInfo{font-size:12px;color:#555}
 .paper-wrap{padding:6px 10px 30px;overflow:auto}
@@ -197,7 +198,7 @@ function build() {
     grid.appendChild(cell);
   }
   shown = 0;
-  layoutInfo.textContent = (mq.matches ? "スマホ: 横" : "PC: 横") + cols + "文字 × " + rowsPerSheet + "行 — " + (sheetIdx + 1) + "枚目 / " + sheets.length + "枚";
+  layoutInfo.textContent = (verticalMode && mq.matches ? "スマホ: 縦書き（右→左）" : mq.matches ? "スマホ: 横" : "PC: 横") + cols + "列 × " + rowsPerSheet + "字 — " + (sheetIdx + 1) + "枚目 / " + sheets.length + "枚";
 }
 function follow(cell) { // 書いているマスが画面外なら追随スクロール
   const r = cell.getBoundingClientRect();
