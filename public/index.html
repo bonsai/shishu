@@ -34,7 +34,24 @@ label{font-size:12px;color:#555;display:flex;gap:6px;align-items:center}
 @keyframes ink{from{opacity:0;transform:translateY(-12%) scale(1.12);filter:blur(.4mm)}to{opacity:1;transform:none;filter:none}}
 .panel{padding:0 14px 26px;max-width:200mm;margin:0 auto}
 .meta{font-size:12px;color:#666;line-height:1.7}
-@media print{header,.panel{display:none}.paper-wrap{padding:0}.paper{box-shadow:none}.cell span{opacity:1;animation:none}}
+
+#mobileCommandBar,#mobileCommandMenu{display:none}
+@media(max-width:640px){
+  header{padding:8px 10px 4px}
+  header h1,header #play,header #restart,header #all,header #prevS,header #nextS,header #viewMode,header #readingSizeControl,header label,header #layoutInfo{display:none!important}
+  .paper-wrap{padding-bottom:calc(86px + env(safe-area-inset-bottom))}
+  #mobileCommandBar{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;z-index:40;left:0;right:0;bottom:0;padding:7px 8px calc(7px + env(safe-area-inset-bottom));background:#fffdf7ee;border-top:1px solid #b9b1a5;backdrop-filter:blur(12px)}
+  #mobileCommandBar button{border:0;border-radius:12px;background:transparent;color:#292722;padding:7px 2px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px}
+  #mobileCommandBar button[aria-expanded="true"]{background:#e9e4d9}
+  #mobileCommandBar .cmd-icon{font-size:21px;line-height:1.2}
+  #mobileCommandMenu{display:block;position:fixed;z-index:39;left:10px;right:10px;bottom:calc(68px + env(safe-area-inset-bottom));max-height:min(45vh,360px);overflow:auto;background:#fffdf7;border:1px solid #b9b1a5;border-radius:16px;padding:12px;box-shadow:0 8px 28px #0003}
+  #mobileCommandMenu[hidden]{display:none}
+  #mobileCommandMenu .command-group{display:none;gap:8px;align-items:center;flex-wrap:wrap}
+  #mobileCommandMenu .command-group.active{display:flex}
+  #mobileCommandMenu button{min-height:40px}
+  #mobileCommandMenu label{display:flex!important}
+}
+@media print{header,.panel,#mobileCommandBar,#mobileCommandMenu{display:none}.paper-wrap{padding:0}.paper{box-shadow:none}.cell span{opacity:1;animation:none}}
 </style>
 </head>
 <body>
@@ -274,6 +291,45 @@ updateReadingSizeControl();
 route();
 build();
 play();
+</script>
+
+<nav id="mobileCommandBar" aria-label="操作コマンド">
+  <button type="button" data-command="playback" aria-expanded="false"><span class="cmd-icon">▶</span><span>再生</span></button>
+  <button type="button" data-command="page" aria-expanded="false"><span class="cmd-icon">▤</span><span>ページ</span></button>
+  <button type="button" data-command="display" aria-expanded="false"><span class="cmd-icon">文</span><span>表示</span></button>
+  <button type="button" data-command="more" aria-expanded="false"><span class="cmd-icon">•••</span><span>その他</span></button>
+</nav>
+<div id="mobileCommandMenu" hidden aria-label="コマンド詳細">
+  <div class="command-group" data-group="playback"></div>
+  <div class="command-group" data-group="page"></div>
+  <div class="command-group" data-group="display"></div>
+  <div class="command-group" data-group="more"></div>
+</div>
+
+<script>
+(()=>{
+ const bar=document.querySelector("#mobileCommandBar"),menu=document.querySelector("#mobileCommandMenu");
+ if(!bar||!menu||!matchMedia("(max-width:640px)").matches)return;
+ const groups={
+  playback:["play","restart","all"],
+  page:["prevS","nextS","layoutInfo"],
+  display:["viewMode","readingSizeControl"],
+  more:["note"]
+ };
+ for(const [name,ids] of Object.entries(groups)){
+  const target=menu.querySelector('[data-group="'+name+'"]');
+  ids.forEach(id=>{const el=document.getElementById(id);if(el)target.appendChild(el);});
+  if(name==="playback"){const speedLabel=document.querySelector("header label");if(speedLabel)target.appendChild(speedLabel);}
+ }
+ bar.querySelectorAll("button[data-command]").forEach(btn=>btn.addEventListener("click",()=>{
+  const name=btn.dataset.command,was=btn.getAttribute("aria-expanded")==="true";
+  bar.querySelectorAll("button").forEach(b=>b.setAttribute("aria-expanded","false"));
+  menu.querySelectorAll(".command-group").forEach(g=>g.classList.remove("active"));
+  menu.hidden=was;
+  if(!was){btn.setAttribute("aria-expanded","true");menu.hidden=false;menu.querySelector('[data-group="'+name+'"]').classList.add("active");}
+ }));
+ document.addEventListener("click",e=>{if(!bar.contains(e.target)&&!menu.contains(e.target)){menu.hidden=true;bar.querySelectorAll("button").forEach(b=>b.setAttribute("aria-expanded","false"));menu.querySelectorAll(".command-group").forEach(g=>g.classList.remove("active"));}});
+})();
 </script>
 <script>if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {})); }</script>
 </body>
