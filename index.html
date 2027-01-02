@@ -186,17 +186,38 @@ function toVerticalStream(lines, charsPerColumn) {
 let sheets = [], sheetIdx = 0, cols = 20, rowsPerSheet = 20;
 function route() {
   const L = currentLayout();
-  cols = L.cols; rowsPerSheet = L.rowsPerSheet;
-  const stream = verticalMode && mq.matches ? toVerticalStream(POEM.lines, rowsPerSheet) : toStream(POEM.lines, cols);
-  sheets = [];
-  const per = cols * rowsPerSheet;
-  for (let i = 0; i < stream.length; i += per) {
-    const sheet = stream.slice(i, i + per);
-    while (sheet.length < per) sheet.push("");
-    sheets.push(sheet);
+  const vertical = verticalMode && mq.matches;
+  const isPoem = POEM.form === "genkou-anim";
+  const stream = vertical
+    ? toVerticalStream(POEM.lines, L.rowsPerSheet)
+    : toStream(POEM.lines, L.cols);
+
+  if (isPoem) {
+    // 詩は文字数にかかわらず1ページ。長い分は紙面を伸ばしてスクロールで読む。
+    if (vertical) {
+      rowsPerSheet = L.rowsPerSheet;
+      cols = Math.max(L.cols, Math.ceil(stream.length / rowsPerSheet));
+    } else {
+      cols = L.cols;
+      rowsPerSheet = Math.max(L.rowsPerSheet, Math.ceil(stream.length / cols));
+    }
+    sheets = [stream.slice()];
+    const per = cols * rowsPerSheet;
+    while (sheets[0].length < per) sheets[0].push("");
+  } else {
+    cols = L.cols;
+    rowsPerSheet = L.rowsPerSheet;
+    sheets = [];
+    const per = cols * rowsPerSheet;
+    for (let i = 0; i < stream.length; i += per) {
+      const sheet = stream.slice(i, i + per);
+      while (sheet.length < per) sheet.push("");
+      sheets.push(sheet);
+    }
   }
+
   if (sheetIdx >= sheets.length) sheetIdx = sheets.length - 1;
-  layoutInfo.textContent = (verticalMode && mq.matches ? "スマホ: 縦書き（右→左）" : mq.matches ? "スマホ: 横" : "PC: 横") + cols + "列 × " + rowsPerSheet + "字 — " + (sheetIdx + 1) + "枚目 / " + sheets.length + "枚";
+  layoutInfo.textContent = (vertical ? "スマホ: 縦書き（右→左）" : mq.matches ? "スマホ: 横" : "PC: 横") + cols + "列 × " + rowsPerSheet + "字 — " + (sheetIdx + 1) + "枚目 / " + sheets.length + "枚";
 }
 
 let timer = null, shown = 0, playing = false;
@@ -288,7 +309,7 @@ addEventListener("resize", () => {
 });
 
 document.querySelector("#note").textContent =
-  "中身はJSON（poems/white-001.json と同内容を埋め込み）。lines を正本にして、表示幅ごとに自動で組み直します：PC等は20文字×20行＝400字詰め、スマホは横10文字×40行。第3ビューは右端の列から上→下、次の列へ左に進む縦書き（10列×40字）です。";
+  "中身はJSON（poems/white-001.json と同内容を埋め込み）。lines を正本にして、表示幅ごとに自動で組み直します：PC等は20列、スマホは横10列を基本にし、詩は400字を超えても1ページのまま紙面を伸ばしてスクロール表示します。第3ビューは右端の列から上→下、次の列へ左に進む縦書きです。";
 updateReadingSizeControl();
 route();
 build();
