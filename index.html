@@ -18,6 +18,7 @@ h1{font-size:15px;margin:0 6px 0 0;font-weight:600}
 button{background:#2b2b2b;color:#eee;border:1px solid #555;border-radius:999px;padding:6px 13px;font-size:13px;cursor:pointer}
 button.ghost{background:#fff;color:#222;border-color:#bbb}
 label{font-size:12px;color:#555;display:flex;gap:6px;align-items:center}
+#poemSelect{font:inherit;font-size:13px;padding:5px 8px;border:1px solid #bbb;border-radius:999px;background:#fff;color:#222;max-width:180px}
 @media(min-width:641px){#viewMode,#readingSizeControl{display:none}}
 #readingSizeControl{position:relative}
 #sizeMenu{position:absolute;z-index:20;top:calc(100% + 8px);right:0;padding:8px;background:#fff;border:1px solid #bbb;border-radius:12px;box-shadow:0 4px 16px #0002;display:flex;gap:6px}
@@ -58,7 +59,7 @@ label{font-size:12px;color:#555;display:flex;gap:6px;align-items:center}
 </head>
 <body>
 <header>
-  <h1>genkou anim / WHITEの詩</h1>
+  <h1 id="siteTitle">genkou anim / WHITEの詩</h1>
   <button id="play">⏸ 止める</button>
   <button id="restart" class="ghost">↺ 最初から</button>
   <button id="all" class="ghost">一括表示</button>
@@ -66,6 +67,7 @@ label{font-size:12px;color:#555;display:flex;gap:6px;align-items:center}
   <button id="nextS" class="ghost">次の枚 →</button>
   <button id="viewMode" class="ghost" aria-pressed="false">縦書きビュー</button>
 <div id="readingSizeControl"><button id="readingSizeButton" class="ghost" aria-expanded="false" aria-controls="sizeMenu" aria-label="文字サイズ">👓 8mm</button><div id="sizeMenu" hidden role="group" aria-label="文字サイズ"><button type="button" data-size="4">4mm</button><button type="button" data-size="6">6mm</button><button type="button" data-size="8" aria-pressed="true">8mm</button><button type="button" data-size="10">10mm</button></div></div>
+  <label>作品 <select id="poemSelect" aria-label="作品を選択"></select></label>
   <label>速さ <input id="speed" type="range" min="30" max="700" step="10" value="260"> <span id="speedVal">260ms/字</span></label>
   <span id="layoutInfo"></span>
 </header>
@@ -136,15 +138,21 @@ label{font-size:12px;color:#555;display:flex;gap:6px;align-items:center}
 }
 </script>
 <script>
-const POEM = JSON.parse(document.querySelector("#poem-data").textContent);
+let POEM = JSON.parse(document.querySelector("#poem-data").textContent);
+const DEFAULT_POEM = POEM.id;
 const grid = document.querySelector("#grid");
 const paper = document.querySelector("#paper");
 const layoutInfo = document.querySelector("#layoutInfo");
 const mq = matchMedia("(max-width: " + POEM.layout.breakpointPx + "px)");
 
-// 表示幅 → PC横20×20 / スマホ横10×40 / 第3ビューは縦書き
+// 表示幅 → PC横20×20 / スマホ横10×40 / 第3視点は縦書き
 function currentLayout() {
   return mq.matches ? POEM.layout.smartphone : POEM.layout.desktop;
+}
+function updateMeta() {
+  document.title = "genkou anim — " + (POEM.title || "WHITEの詩") + "（" + POEM.author + "）";
+  document.querySelector("#siteTitle").textContent = "genkou anim / " + (POEM.title || "WHITEの詩");
+  document.querySelector("#note").textContent = POEM.note || "";
 }
 
 // lines → セルの流れ（改行は次の行頭へ送る）。組版の正本はここ
@@ -308,12 +316,50 @@ addEventListener("resize", () => {
   if (mq.matches !== lastMobile) { lastMobile = mq.matches; if (!mq.matches) { verticalMode = false; document.querySelector("#viewMode").textContent = "縦書きビュー"; document.querySelector("#viewMode").setAttribute("aria-pressed", "false"); } route(); sheetIdx = 0; build(); play(); }
 });
 
-document.querySelector("#note").textContent =
-  "中身はJSON（poems/white-001.json と同内容を埋め込み）。lines を正本にして、表示幅ごとに自動で組み直します：PC等は20列、スマホは横10列を基本にし、詩は400字を超えても1ページのまま紙面を伸ばしてスクロール表示します。第3ビューは右端の列から上→下、次の列へ左に進む縦書きです。";
 updateReadingSizeControl();
 route();
 build();
+updateMeta();
 play();
+
+// ---- 作品切替: poems/index.json のカタログを読み、#poemSelect で切替える ----
+(async () => {
+  let catalog;
+  try { catalog = await (await fetch("poems/index.json", { cache: "no-cache" })).json(); } catch (_) { return; }
+  const poems = (catalog && catalog.poems) || [];
+  if (poems.length < 2) return;
+  const select = document.querySelector("#poemSelect");
+  for (const p of poems) {
+    const opt = document.createElement("option");
+    opt.value = p.file;
+    opt.textContent = (p.title || "無題") + "（" + (p.author || "作者不明") + "）";
+    opt.dataset.id = p.id;
+    select.appendChild(opt);
+  }
+  let saved = null;
+  try { saved = localStorage.getItem("shishu-poem"); } catch (_) {}
+  const savedEntry = saved && poems.find(p => p.file === saved);
+  select.value = savedEntry ? savedEntry.file : poems[0].file;
+  if (savedEntry && savedEntry.id !== DEFAULT_POEM) switchPoem(savedEntry, { silent: true });
+  select.onchange = () => {
+    const entry = poems.find(p => p.file === select.value);
+    if (entry) switchPoem(entry);
+  };
+})();
+
+async function switchPoem(entry, { silent = false } = {}) {
+  stop();
+  try {
+    POEM = await (await fetch(entry.file, { cache: "no-cache" })).json();
+  } catch (_) { if (!silent) alert("作品の読み込みに失敗しました: " + (entry.title || entry.file)); return; }
+  try { localStorage.setItem("shishu-poem", entry.file); } catch (_) {}
+  verticalMode = false;
+  document.querySelector("#viewMode").textContent = "縦書きビュー";
+  document.querySelector("#viewMode").setAttribute("aria-pressed", "false");
+  sheetIdx = 0;
+  route(); build(); updateMeta();
+  play();
+}
 </script>
 
 <nav id="mobileCommandBar" aria-label="操作コマンド">
@@ -337,7 +383,7 @@ play();
   playback:["play","restart","all"],
   page:["prevS","nextS","layoutInfo"],
   display:["viewMode","readingSizeControl"],
-  more:["note"]
+  more:["poemSelect","note"]
  };
  for(const [name,ids] of Object.entries(groups)){
   const target=menu.querySelector('[data-group="'+name+'"]');

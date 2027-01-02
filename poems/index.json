@@ -1,0 +1,16 @@
+{
+  "poems": [
+    {
+      "id": "white-unnamed-poem-001",
+      "title": "WHITEの詩",
+      "author": "WHITE",
+      "file": "poems/white-001.json"
+    },
+    {
+      "id": "white-machikado-001",
+      "title": "街角にて",
+      "author": "WHITE",
+      "file": "poems/white-002.json"
+    }
+  ]
+}

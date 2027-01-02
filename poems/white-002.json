@@ -1,0 +1,42 @@
+{
+  "id": "white-machikado-001",
+  "version": 1,
+  "title": "街角にて",
+  "author": "WHITE",
+  "form": "genkou-anim",
+  "text": "信号待ちの群衆の中で、\n誰もが掌の上の世界に落ちている。\n赤が青に変わっても、\n足元の影だけが先に歩き出す。\n\n交差点の向こうで、\n風がビルの谷間を通り抜けてゆく。\n僕はまだ、\n白い横断歩道の真ん中に立っている。",
+  "lines": [
+    "信号待ちの群衆の中で、",
+    "誰もが掌の上の世界に落ちている。",
+    "赤が青に変わっても、",
+    "足元の影だけが先に歩き出す。",
+    "",
+    "交差点の向こうで、",
+    "風がビルの谷間を通り抜けてゆく。",
+    "僕はまだ、",
+    "白い横断歩道の真ん中に立っている。",
+    "作：WHITE"
+  ],
+  "layout": {
+    "routing": "auto",
+    "lineBreak": "next-row",
+    "breakpointPx": 640,
+    "desktop": {
+      "cols": 20,
+      "rowsPerSheet": 20,
+      "cellMm": 10,
+      "label": "400字詰め原稿用紙"
+    },
+    "smartphone": {
+      "cols": 10,
+      "rowsPerSheet": 40,
+      "cell": "viewport-width/10",
+      "label": "スマホは横10文字"
+    }
+  },
+  "animation": {
+    "defaultSpeedMs": 260,
+    "sheetPauseMs": 1400
+  },
+  "note": "初版（2027-01-02）。poems/index.json のカタログで選択できる2作目のサンプル。"
+}
