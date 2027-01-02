@@ -3,6 +3,6 @@
   "name": "shishu",
   "compatibility_date": "2027-01-02",
   "assets": {
-    "directory": "./public"
+    "directory": "."
   }
 }
